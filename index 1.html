@@ -1,0 +1,102 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 전략실 송년회 테이블 배치도</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#f6f4ef;color:#18243D}
+.wrap{max-width:760px;margin:0 auto;padding:22px 14px 40px}
+.top{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#C2362F}.top i{width:8px;height:8px;border-radius:50%;background:#C2362F;display:inline-block}.top i+i{background:#1F6E46}
+h1{margin:6px 0 2px;font-size:26px}.sub{color:#707070;font-size:13px;margin:0 0 14px}
+.search{display:flex;gap:8px;margin-bottom:14px}
+.search input{flex:1;padding:14px;border-radius:12px;border:2px solid #d8d3c7;font-size:17px;background:#fff;color:#18243D}
+.search input:focus-visible{outline:3px solid #1F6E46;border-color:#1F6E46}
+.search button{padding:0 16px;border:0;border-radius:12px;background:#18243D;color:#fff;font-weight:800;font-size:15px}
+#res{min-height:22px;font-weight:800;margin:-4px 0 12px;font-size:16px}
+.stage{background:#1F6E46;color:#fff;text-align:center;font-weight:900;padding:12px;border-radius:10px;letter-spacing:.2em;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.t{background:#fff;border:1.5px solid #cfc9bb;border-radius:12px;padding:8px;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:.2s}
+.t h3{margin:0 0 6px;text-align:center;color:#1F6E46;font-size:15px}
+.t ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.t li{background:#f1efe9;border-radius:6px;text-align:center;padding:6px 2px;font-size:14px;font-weight:700}
+.t.hit{border-color:#C2362F;box-shadow:0 0 0 4px rgba(194,54,47,.25);transform:scale(1.03)}
+.t li.hit{background:#C2362F;color:#fff}
+.note{color:#707070;font-size:12px;margin-top:14px}
+@media(max-width:420px){.grid{gap:6px}.t{padding:6px}.t li{font-size:12.5px;padding:5px 1px}.t h3{font-size:13px}}
+#qrbox{display:none;text-align:center;background:#fff;border-radius:16px;padding:20px;margin-bottom:16px;border:2px solid #1F6E46}
+#qrbox canvas{width:280px;height:280px;image-rendering:pixelated}</style></head><body>
+<div class="wrap">
+  <div id="qrbox"><canvas id="qr"></canvas><div style="font-size:22px;font-weight:900;color:#1F6E46;margin-top:8px">📱 QR 찍고 내 자리 확인하기</div><div id="qrurl" style="color:#707070;font-size:12px;word-break:break-all"></div></div>
+  <div class="top"><i></i><i></i> Kbank 전략실 · 2026 송년회</div>
+  <h1>송년회 테이블 배치도</h1>
+  <p class="sub">한 줄에 3개 테이블 · 총 11개 조 · 조별 4명</p>
+  <form class="search" id="f"><label for="q" style="position:absolute;left:-9999px">이름 검색</label>
+    <input id="q" placeholder="내 이름을 입력하세요" autocomplete="off"><button>찾기</button></form>
+  <div id="res" aria-live="polite"></div>
+  <div class="stage">무대 / 스크린</div>
+  <div class="grid" id="g"></div>
+  <p class="note">※ 실제 공간에 따라 테이블 간격 조정</p>
+</div>
+<script>
+const QRGen=(function(){
+const EC={1:[10,[[1,16]]],2:[16,[[1,28]]],3:[26,[[1,44]]],4:[18,[[2,32]]],5:[24,[[2,43]]],6:[16,[[4,27]]],7:[18,[[4,31]]],8:[22,[[2,38],[2,39]]],9:[22,[[3,36],[2,37]]],10:[26,[[4,43],[1,44]]]};
+const AL={1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34],7:[6,22,38],8:[6,24,42],9:[6,26,46],10:[6,28,50]};
+const EXP=new Array(512),LOG=new Array(256);
+(function(){let x=1;for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d}for(let i=255;i<512;i++)EXP[i]=EXP[i-255]})();
+const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+function rsGen(n){let g=[1];for(let i=0;i<n;i++){let ng=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){ng[j]^=g[j];ng[j+1]^=mul(g[j],EXP[i])}g=ng}return g}
+function rsEnc(data,n){const g=rsGen(n);let r=new Array(n).fill(0);for(const d of data){const f=d^r[0];r.shift();r.push(0);for(let i=0;i<n;i++)r[i]^=mul(g[i+1],f)}return r}
+function build(text){
+  const bytes=Array.from(new TextEncoder().encode(text));let ver=0;
+  for(let v=1;v<=10;v++){const cap=EC[v][1].reduce((a,[c,d])=>a+c*d,0);const cc=v<10?8:16;if(4+cc+bytes.length*8<=cap*8){ver=v;break}}
+  if(!ver)throw new Error('URL too long');
+  const [ecn,groups]=EC[ver],cap=groups.reduce((a,[c,d])=>a+c*d,0),cc=ver<10?8:16;
+  let bits=[];const put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>i)&1)};
+  put(4,4);put(bytes.length,cc);bytes.forEach(b=>put(b,8));
+  put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+  let data=[];for(let i=0;i<bits.length;i+=8)data.push(parseInt(bits.slice(i,i+8).join(''),2));
+  for(let p=0;data.length<cap;p++)data.push(p%2?0x11:0xEC);
+  let blocks=[],k=0;groups.forEach(([c,d])=>{for(let i=0;i<c;i++){const b=data.slice(k,k+d);k+=d;blocks.push({d:b,e:rsEnc(b,ecn)})}});
+  let fin=[];const maxD=Math.max(...blocks.map(b=>b.d.length));
+  for(let i=0;i<maxD;i++)blocks.forEach(b=>{if(i<b.d.length)fin.push(b.d[i])});
+  for(let i=0;i<ecn;i++)blocks.forEach(b=>fin.push(b.e[i]));
+  const size=ver*4+17,m=[],fn=[];for(let i=0;i<size;i++){m.push(new Array(size).fill(0));fn.push(new Array(size).fill(false))}
+  const set=(x,y,d)=>{m[y][x]=d?1:0;fn[y][x]=true};
+  for(let i=0;i<size;i++){set(6,i,i%2==0);set(i,6,i%2==0)}
+  const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=size||y>=size)continue;const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!=2&&d!=4)}};
+  finder(3,3);finder(size-4,3);finder(3,size-4);
+  const al=AL[ver];for(let i=0;i<al.length;i++)for(let j=0;j<al.length;j++){if((i==0&&j==0)||(i==0&&j==al.length-1)||(i==al.length-1&&j==0))continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(al[i]+dx,al[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!=1)}
+  const drawFormat=mask=>{const d=(0<<3)|mask;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>9)*0x537);const b=((d<<10)|r)^0x5412,g=i=>(b>>i)&1;
+    for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+    for(let i=0;i<8;i++)set(size-1-i,8,g(i));for(let i=8;i<15;i++)set(8,size-15+i,g(i));set(8,size-8,1)};
+  drawFormat(0);
+  if(ver>=7){let r=ver;for(let i=0;i<12;i++)r=(r<<1)^((r>>11)*0x1f25);const b=(ver<<12)|r;for(let i=0;i<18;i++){const bt=(b>>i)&1,a=size-11+i%3,c=Math.floor(i/3);set(a,c,bt);set(c,a,bt)}}
+  let all=[];fin.forEach(b=>{for(let i=7;i>=0;i--)all.push((b>>i)&1)});
+  let idx=0;for(let right=size-1;right>=1;right-=2){if(right==6)right=5;for(let vert=0;vert<size;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)==0,y=up?size-1-vert:vert;if(!fn[y][x]){m[y][x]=idx<all.length?all[idx]:0;idx++}}}
+  const MF=[(x,y)=>(x+y)%2==0,(x,y)=>y%2==0,(x,y)=>x%3==0,(x,y)=>(x+y)%3==0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2==0,(x,y)=>x*y%2+x*y%3==0,(x,y)=>(x*y%2+x*y%3)%2==0,(x,y)=>((x+y)%2+x*y%3)%2==0];
+  const applyMask=k=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!fn[y][x]&&MF[k](x,y))m[y][x]^=1};
+  const penalty=()=>{let p=0;for(let y=0;y<size;y++){let run=1;for(let x=1;x<size;x++){if(m[y][x]==m[y][x-1]){run++;if(run==5)p+=3;else if(run>5)p++}else run=1}}
+    for(let x=0;x<size;x++){let run=1;for(let y=1;y<size;y++){if(m[y][x]==m[y-1][x]){run++;if(run==5)p+=3;else if(run>5)p++}else run=1}}
+    for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){const c=m[y][x];if(c==m[y][x+1]&&c==m[y+1][x]&&c==m[y+1][x+1])p+=3}
+    let dark=0;m.forEach(r=>r.forEach(v=>dark+=v));p+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10;return p};
+  let best=0,bp=1e9;for(let k=0;k<8;k++){applyMask(k);drawFormat(k);const p=penalty();if(p<bp){bp=p;best=k}applyMask(k)}
+  applyMask(best);drawFormat(best);return m}
+function draw(canvas,text,scale){const m=build(text),q=4,n=m.length+q*2,s=scale||8;canvas.width=canvas.height=n*s;const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,n*s,n*s);c.fillStyle='#000';m.forEach((r,y)=>r.forEach((v,x)=>{if(v)c.fillRect((x+q)*s,(y+q)*s,s,s)}))}
+return{build,draw}})();
+</script>
+<script>
+/* 주소 끝에 #qr 을 붙여 열면 (QR 생성기 내장, 이 파일 하나로 동작) 이 페이지로 들어오는 QR이 위에 표시됩니다 (캡처해서 PPT에 붙여넣기) */
+if(location.hash==='#qr'&&typeof QRGen!=='undefined'){const u=location.href.split('#')[0];document.getElementById('qrbox').style.display='block';QRGen.draw(document.getElementById('qr'),u,10);document.getElementById('qrurl').textContent=u}
+const T=[["고영민","방승욱","김미현","김대의"],["이준형","함지우","이연수","윤승욱"],["정현숙","고태훈","박명진","양동원"],
+["변승철","안효은","최승호","김지연"],["이주원","이경호","변우혁","박수정"],["권기현","김민지","안효권","정희진"],
+["천한식","구태운","정지황","윤소정"],["권고운","양사록","박민욱","서정은"],["정지수","이성진","김세준","김수연"],
+["이재영","신우주","허진희","김성무"],["박우진","이형준","신다혜","조효진"]];
+const g=document.getElementById('g');
+g.innerHTML=T.map((m,i)=>`<div class="t" id="t${i}"><h3>${i+1}조</h3><ul>${m.map(n=>`<li>${n}</li>`).join('')}</ul></div>`).join('');
+function find(v){v=v.replace(/\s/g,'');document.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit'));const r=document.getElementById('res');
+  if(!v){r.textContent='';return}
+  const hits=[];T.forEach((m,i)=>m.forEach((n,j)=>{if(n.includes(v))hits.push([i,j,n])}));
+  if(!hits.length){r.style.color='#C2362F';r.textContent='명단에서 찾을 수 없어요. 이름을 다시 확인해 주세요.';return}
+  hits.forEach(([i,j])=>{const t=document.getElementById('t'+i);t.classList.add('hit');t.querySelectorAll('li')[j].classList.add('hit')});
+  r.style.color='#1F6E46';r.textContent=hits.map(([i,,n])=>`🎄 ${n}님은 ${i+1}조 테이블입니다`).join(' / ');
+  document.getElementById('t'+hits[0][0]).scrollIntoView({behavior:'smooth',block:'center'})}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();find(document.getElementById('q').value)});
+document.getElementById('q').addEventListener('input',e=>{if(e.target.value.replace(/\s/g,'').length>=2)find(e.target.value);else find('')});
+</script></body></html>
